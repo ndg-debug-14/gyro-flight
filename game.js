@@ -271,7 +271,7 @@ function renderMenu() {
     return;
   }
   const b = modes.best, fmt = (k, s) => (b[k] !== undefined ? `Best: ${b[k]}${s}` : '');
-  const bestText = { free: '', race: fmt('race', ' s'), coins: fmt('coins', ' coins'), endless: fmt('endless', ''), landing: fmt('landing', '/100'), delivery: fmt('delivery', ' deliveries'), tour: fmt('tour', ' s'), business: fmt('business', ' coins') };
+  const bestText = { free: '', race: fmt('race', ' s'), coins: fmt('coins', ' coins'), endless: fmt('endless', ''), landing: fmt('landing', '/100'), delivery: fmt('delivery', ' deliveries'), tour: fmt('tour', ' s'), business: fmt('business', ' coins'), ogre: fmt('ogre', ' s') };
   const worlds = Object.entries(WORLDS).map(([id, w]) => {
     const owned = save.owned.includes('world:' + id);
     return `<button class="world ${save.world === id ? 'on' : ''}" ${owned ? `data-world="${id}"` : 'disabled'}

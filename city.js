@@ -84,6 +84,7 @@ export function createCity(scene) {
     if (HELI.some(([a, b]) => a === i && b === j)) {  // wide heliport tower with a big rooftop pad
       slabs.push({ x: cx, z: cz, w: inner, d: inner, color: 0x9d9d98 });
       const t = addBuilding(towers, cx, cz, 74, 74, 95 + R() * 50, pick(GLASS));
+      t.pad = true;
       pads.push({ type: 'pad', x: cx, z: cz, y: t.top + 0.4, r: 26, name: `Tower ${pads.filter(p => p.roof).length + 1} Roof`, roof: t });
       continue;
     }
@@ -149,11 +150,15 @@ export function createCity(scene) {
   const houseWall = new THREE.MeshLambertMaterial({ map: windowTex(3, 2, '#ffffff', '#6d8aa0', '#6d8aa0') });
   const roofTop = new THREE.MeshLambertMaterial({ color: 0x8a8a8a });
   const place = (b, o) => { o.position.set(b.x, GROUND, b.z); o.scale.set(b.w, b.h, b.d); o.rotation.set(0, 0, 0); };
-  instanced(boxGeo, [glassWall, glassWall, roofTop, roofTop, glassWall, glassWall], towers, place);
-  instanced(boxGeo, [officeWall, officeWall, roofTop, roofTop, officeWall, officeWall], offices, place);
-  instanced(boxGeo, [houseWall, houseWall, plainMat, plainMat, houseWall, houseWall], houses, place);
+  const tM = instanced(boxGeo, [glassWall, glassWall, roofTop, roofTop, glassWall, glassWall], towers, place);
+  const oM = instanced(boxGeo, [officeWall, officeWall, roofTop, roofTop, officeWall, officeWall], offices, place);
+  const hM = instanced(boxGeo, [houseWall, houseWall, plainMat, plainMat, houseWall, houseWall], houses, place);
   const roofGeo = new THREE.ConeGeometry(0.75, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0);
-  instanced(roofGeo, plainMat, houses.map(h => ({ ...h, color: h.roof })), (b, o) => { o.position.set(b.x, GROUND + b.h, b.z); o.scale.set(b.w * 1.05, 5, b.d * 1.05); o.rotation.set(0, b.rot ? Math.PI / 2 : 0, 0); });
+  const rM = instanced(roofGeo, plainMat, houses.map(h => ({ ...h, color: h.roof })), (b, o) => { o.position.set(b.x, GROUND + b.h, b.z); o.scale.set(b.w * 1.05, 5, b.d * 1.05); o.rotation.set(0, b.rot ? Math.PI / 2 : 0, 0); });
+  // remember each building's instance so the ogre can flatten it and we can rebuild it
+  const link = (list, mesh) => list.forEach((b, i) => { b.mesh = mesh; b.idx = i; b.orig = new THREE.Matrix4(); mesh.getMatrixAt(i, b.orig); b.top0 = b.top; });
+  link(towers, tM); link(offices, oM); link(houses, hM);
+  houses.forEach((b, i) => { b.roofMesh = rM; b.roofOrig = new THREE.Matrix4(); rM.getMatrixAt(i, b.roofOrig); });
   instanced(boxGeo, plainMat, slabs, (s, o) => { o.position.set(s.x, GROUND - 0.2, s.z); o.scale.set(s.w, 0.6, s.d); o.rotation.set(0, 0, 0); });
   // trees: trunk + crown
   instanced(new THREE.CylinderGeometry(0.4, 0.5, 1, 6).translate(0, 0.5, 0), plainMat, trees.map(t => ({ ...t, color: 0x6b4a2b })), (t, o) => { o.position.set(t.x, GROUND, t.z); o.scale.set(t.s, 4 * t.s, t.s); });
@@ -240,6 +245,7 @@ export function createCity(scene) {
       dummy.position.set(w.x + w.dx * s, GROUND, w.z + w.dz * s);
       dummy.rotation.set(0, Math.atan2(w.dx, w.dz) + (Math.cos(t * w.spd + w.ph) < 0 ? Math.PI : 0), 0);
       dummy.scale.set(1.2, 1.2 + Math.abs(Math.sin(t * 6 + i)) * 0.05, 1.2);
+      if (w.dead) dummy.scale.set(0.001, 0.001, 0.001);
       dummy.updateMatrix(); people.setMatrixAt(i, dummy.matrix);
     });
     people.instanceMatrix.needsUpdate = true;
@@ -292,6 +298,30 @@ export function createCity(scene) {
     beam.visible = true; beam.position.set(pad.x, pad.y + 200, pad.z);
   }
 
-  return { group, pads, runway, buildings, update, hitBuilding, topAt, padUnder, onPad, highlight,
+  // ---- ogre damage ----
+  const flat = [];
+  function stomp(x, z, r) {
+    let nb = 0, np = 0;
+    nearby(x, z, b => {
+      if (b.flat || b.pad || !b.mesh) return;
+      if (x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) {
+        b.flat = true; flat.push(b); b.top = GROUND + 1.5; nb++;
+        dummy.position.set(b.x, GROUND, b.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(b.w * 1.1, 1.5, b.d * 1.1); dummy.updateMatrix();
+        b.mesh.setMatrixAt(b.idx, dummy.matrix); b.mesh.instanceMatrix.needsUpdate = true;
+        if (b.roofMesh) { dummy.scale.set(0.001, 0.001, 0.001); dummy.updateMatrix(); b.roofMesh.setMatrixAt(b.idx, dummy.matrix); b.roofMesh.instanceMatrix.needsUpdate = true; }
+      }
+    });
+    for (const w of walkers) if (!w.dead && Math.abs(w.x - x) < r + w.len && Math.abs(w.z - z) < r + w.len) { w.dead = true; np++; }
+    return { nb, np };
+  }
+  function restore() {
+    for (const b of flat) {
+      b.flat = false; b.top = b.top0; b.mesh.setMatrixAt(b.idx, b.orig); b.mesh.instanceMatrix.needsUpdate = true;
+      if (b.roofMesh) { b.roofMesh.setMatrixAt(b.idx, b.roofOrig); b.roofMesh.instanceMatrix.needsUpdate = true; }
+    }
+    flat.length = 0; walkers.forEach(w => (w.dead = false));
+  }
+
+  return { group, pads, runway, buildings, update, stomp, restore, hitBuilding, topAt, padUnder, onPad, highlight,
     set visible(v) { group.visible = v; if (!v) beam.visible = false; } };
 }

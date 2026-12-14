@@ -1,6 +1,7 @@
 // Game modes and missions.
 import * as THREE from 'three';
 import { createBusiness } from './business.js';
+import { createOgre } from './ogre.js';
 import { track } from './shop.js';
 
 const ringGeo = new THREE.TorusGeometry(15, 1.2, 8, 32);
@@ -39,6 +40,7 @@ export const MODES = {
   landing:  { title: 'Landing Challenge', desc: 'Land on the airport runway as smoothly as you can', city: true },
   delivery: { title: 'Delivery', desc: 'Fly packages between heliports. Land slowly on the H', city: true },
   tour:     { title: 'City Tour', desc: 'Ring race through the streets between skyscrapers', city: true },
+  ogre:     { title: 'Ogre Attack', desc: 'Cross the red wall and a giant ogre chases you. Crash onto his head to win!', city: true },
   business: { title: 'Sky Courier', desc: 'Run a delivery business: customers order, you pick up and drop it off', city: true },
 };
 
@@ -184,6 +186,13 @@ export function createModes(ctx) {
       getCity().highlight(getCity().runway);
     },
 
+    ogre() {
+      const g = new THREE.Group(); group.add(g);
+      placePlane(1900, 150, 0, Math.PI / 2);
+      // terrain height only (a huge negative radius makes the building check never match)
+      m = { t: 0, ogre: createOgre({ parent: g, city: getCity(), plane, terrainAt: (x, z) => groundAt(x, z, -1e9), addCoins, beep, flashMsg }) };
+    },
+
     business() {
       const g = new THREE.Group(); group.add(g);
       placePlane(1900, 150, 0, Math.PI / 2);
@@ -235,6 +244,8 @@ export function createModes(ctx) {
   // ---------- public ----------
   function start(name, o = {}) {
     if (m.biz) m.biz.stop();
+    if (m.ogre) m.ogre.stop();
+    if (getCity()) getCity().restore();
     mode = name; opts = o; over = false; clear(); resetPlane(); state.speedBonus = 0;
     msg.textContent = ''; marker.style.display = 'none';
     if (getCity()) getCity().highlight(null);
@@ -273,6 +284,7 @@ export function createModes(ctx) {
     else if (mode === 'coins') finish(`CRASHED<br>${m.coins} coins`, { coins: m.coins }, 'coins', m.coins);
     else if (mode === 'business') finish(`CRASHED<br>Earned ${m.biz.earned} coins`, { earned: m.biz.earned }, 'business', m.biz.earned);
     else if (mode === 'delivery') finish(`CRASHED<br>${m.deliveries} deliveries`, { deliveries: m.deliveries }, 'delivery', m.deliveries);
+    else if (mode === 'ogre') finish('SQUASHED!<br><small>The ogre wins this time</small>', {}, null);
     else finish('CRASHED', {});
   }
 
@@ -324,6 +336,7 @@ export function createModes(ctx) {
   }
 
   function update(dt, time) {
+    if (m.ogre && (over || state.crashed)) m.ogre.update(dt, time, true);   // keep animating
     if (over || state.crashed) return;
     const p = plane.position;
     const grab = 11 + 4 * level('magnet');
@@ -384,6 +397,15 @@ export function createModes(ctx) {
       hud.innerHTML = `LANDING &nbsp; <small>slow down (S), keep the nose level, touch down on the runway</small>`;
       showMarker(target, 'RUNWAY');
       if (m.t > 120) finish('Out of time', {});
+    } else if (mode === 'ogre') {
+      m.t += dt;
+      const ev = m.ogre.update(dt, time);
+      if (ev === 'crash') { state.crashed = true; onCrash(); return; }
+      if (ev === 'defeat') { addCoins(150); addXP(50); return finish(`OGRE DEFEATED!<br><small>+150 coins &middot; city damage -${m.ogre.lost} coins</small>`, { defeated: true }, 'ogre', +m.t.toFixed(1), true); }
+      hud.innerHTML = m.ogre.active
+        ? `OGRE ATTACK &nbsp; <span style="color:#9f4">The ogre is chasing you!</span> &nbsp; City damage -${m.ogre.lost} &#9679;<br><small>Dive onto his HEAD from above to beat him. Don't hit his body!</small>`
+        : `OGRE ATTACK &nbsp; <small>Fly past the red boundary wall... if you dare</small>`;
+      if (m.ogre.active) showMarker(m.ogre.head, 'OGRE'); else marker.style.display = 'none';
     } else if (mode === 'business') {
       m.biz.update(dt);
     } else if (mode === 'delivery') {
@@ -413,6 +435,7 @@ export function createModes(ctx) {
     if (m.target && mode === 'delivery') pts.push({ x: m.target.x, z: m.target.z, c: '#33ff66', s: 5, keep: true, label: 'H' });
     if (mode === 'landing' && getCity()) pts.push({ x: getCity().runway.x1 - 80, z: 0, c: '#33ff66', s: 5, keep: true });
     if (m.biz) pts.push(...m.biz.radar());
+    if (m.ogre && m.ogre.active) pts.push({ x: m.ogre.head.x, z: m.ogre.head.z, c: '#8fff3f', s: 7, keep: true, label: 'OGRE' });
     return pts;
   }
 

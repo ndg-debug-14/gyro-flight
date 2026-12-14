@@ -36,7 +36,7 @@ const persist = () => localStorage.setItem(KEY, JSON.stringify(save));
 export const level = id => save.up[id] || 0;
 const listeners = [];
 export function onWallet(fn) { listeners.push(fn); fn(save.coins); }
-export function addCoins(n) { save.coins += n; persist(); listeners.forEach(f => f(save.coins)); if (n > 0) addXP(n); }
+export function addCoins(n) { save.coins = Math.max(0, save.coins + n); persist(); listeners.forEach(f => f(save.coins)); if (n > 0) addXP(n); }
 
 // Player level from XP: level L needs 60 * L more XP to reach L + 1.
 export function xpInfo(xp = save.xp) {
