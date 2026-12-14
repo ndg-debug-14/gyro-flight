@@ -1,6 +1,7 @@
 // Game modes and missions.
 import * as THREE from 'three';
 import { createBusiness } from './business.js';
+import { track } from './shop.js';
 
 const ringGeo = new THREE.TorusGeometry(15, 1.2, 8, 32);
 const coinGeo = new THREE.CylinderGeometry(3, 3, 0.6, 16).rotateX(Math.PI / 2);
@@ -267,6 +268,7 @@ export function createModes(ctx) {
   function onCrash() {
     beep(90, 0.5, 'sawtooth', 0.12);
     if (over) return;
+    if (mode === 'endless') track('endless', m.score);
     if (mode === 'endless') finish(`CRASHED<br>Score ${m.score}`, { score: m.score }, 'endless', m.score);
     else if (mode === 'coins') finish(`CRASHED<br>${m.coins} coins`, { coins: m.coins }, 'coins', m.coins);
     else if (mode === 'business') finish(`CRASHED<br>Earned ${m.biz.earned} coins`, { earned: m.biz.earned }, 'business', m.biz.earned);
@@ -277,13 +279,14 @@ export function createModes(ctx) {
   // called by the flight code when the plane touches down gently on a runway or helipad
   function onLand(pad, q) {
     if (over) return;
+    track('land');
     beep(520, 0.2, 'triangle', 0.1);
     if (mode === 'landing' && pad.type === 'runway') {
       const score = Math.max(10, Math.round(100 - Math.max(0, q.speed - 30) * 1.5 - Math.abs(q.pitch) * 1.5 - Math.abs(q.bank) * 2 - Math.abs(q.offset) * 1.2));
       addCoins(Math.round(score / 4)); addXP(10);
       finish(`LANDED!<br>Landing score ${score}/100`, { landed: true, score }, 'landing', score);
     } else if (mode === 'delivery' && pad === m.target) {
-      m.deliveries++; m.t += 60; addCoins(15); addXP(10);
+      m.deliveries++; m.t += 60; track('deliver'); addCoins(15); addXP(10);
       flashMsg('Delivered! +15 coins +60 s'); newTarget();
     } else if (m.landedPads && !m.landedPads.has(pad)) {
       m.landedPads.add(pad); addCoins(5); flashMsg(`Landed on ${pad.name}! +5`);
@@ -311,7 +314,7 @@ export function createModes(ctx) {
     m.t += dt;
     const ring = m.rings[m.idx];
     if (plane.position.distanceTo(ring.mesh.position) < 16) {
-      beep(700 + m.idx * 40, 0.15, 'triangle', 0.1); addCoins(3);
+      beep(700 + m.idx * 40, 0.15, 'triangle', 0.1); addCoins(3); track('ring');
       m.idx++;
       if (m.idx >= m.rings.length) { addCoins(20); addXP(20); return finish(`FINISHED!<br>${m.t.toFixed(1)} s`, { finished: true }, opts.rings ? null : key, +m.t.toFixed(1), true); }
       colorRings();
@@ -334,11 +337,11 @@ export function createModes(ctx) {
       }
       const d = p.distanceTo(o.mesh.position);
       if (o.type === 'coin' && d < grab) {
-        remove(o); m.coins = (m.coins || 0) + 1; addCoins(2); beep(1200 + (m.coins % 5) * 120, 0.08);
+        remove(o); m.coins = (m.coins || 0) + 1; addCoins(2); track('coin'); beep(1200 + (m.coins % 5) * 120, 0.08);
       } else if (o.type === 'clock' && d < 11) {
         remove(o); m.t += 8; beep(660, 0.25, 'triangle', 0.1); flashMsg('+8 s');
       } else if (o.type === 'bonus' && d < 15) {
-        remove(o); m.rings++; addCoins(5); beep(990, 0.25, 'triangle', 0.1); flashMsg('+100  +5 coins');
+        remove(o); m.rings++; addCoins(5); track('ring'); beep(990, 0.25, 'triangle', 0.1); flashMsg('+100  +5 coins');
       } else if (o.type === 'mine' && d < 7) {
         if (m.armor > 0) { remove(o); m.armor--; beep(300, 0.3, 'square', 0.1); flashMsg('ARMOR SAVED YOU!'); }
         else if (mode === 'coins') { remove(o); m.t = Math.max(0, m.t - 5); beep(120, 0.35, 'sawtooth', 0.12); flashMsg('BOOM! -5 s'); }

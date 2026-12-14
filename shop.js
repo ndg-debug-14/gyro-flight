@@ -123,3 +123,44 @@ export function renderShop(el, onEquip) {
     renderShop(el, onEquip);
   };
 }
+
+// ---------- daily challenges and login streak ----------
+const TASKS = [
+  { id: 'coin', text: 'Collect {n} coins while flying', n: [25, 40, 60], reward: [40, 60, 90] },
+  { id: 'deliver', text: 'Make {n} deliveries (Delivery or Sky Courier)', n: [3, 5, 8], reward: [50, 80, 120] },
+  { id: 'land', text: 'Land on helipads or the runway {n} times', n: [2, 3, 5], reward: [40, 60, 90] },
+  { id: 'ring', text: 'Fly through {n} rings', n: [15, 25, 40], reward: [40, 60, 90] },
+  { id: 'explore', text: 'Discover {n} places or secret stars', n: [1, 2, 3], reward: [50, 80, 110] },
+  { id: 'endless', text: 'Score {n} in one Endless Run', n: [150, 250, 400], reward: [50, 80, 120], best: true },
+  { id: 'vip', text: 'Deliver {n} VIP orders in Sky Courier', n: [1, 2, 3], reward: [60, 100, 140] },
+];
+const STREAK = [20, 30, 45, 60, 80, 100, 150];
+const dayKey = d => d.toDateString();
+let onDaily = () => {};
+export function setDailyHandler(fn) { onDaily = fn; }
+// call once at start; returns { streak, bonus } on the first visit of a new day
+export function startDay() {
+  const today = dayKey(new Date());
+  if (save.daily && save.daily.date === today) return null;
+  const yesterday = dayKey(new Date(Date.now() - 864e5));
+  save.streak = save.lastDay === yesterday ? (save.streak || 0) + 1 : 1;
+  save.lastDay = today;
+  const pool = [...TASKS].sort(() => Math.random() - 0.5).slice(0, 3);
+  save.daily = { date: today, tasks: pool.map(t => { const d = Math.floor(Math.random() * 3); return { id: t.id, goal: t.n[d], reward: t.reward[d], prog: 0, done: false }; }) };
+  const bonus = STREAK[Math.min(save.streak, 7) - 1];
+  save.coins += bonus; persist(); listeners.forEach(f => f(save.coins));
+  return { streak: save.streak, bonus };
+}
+export function dailyTasks() {
+  return (save.daily ? save.daily.tasks : []).map(t => ({ ...t, text: TASKS.find(x => x.id === t.id).text.replace('{n}', t.goal) }));
+}
+// report progress: track('coin'), track('endless', score) ...
+export function track(id, n = 1) {
+  if (!save.daily) return;
+  for (const t of save.daily.tasks) {
+    if (t.id !== id || t.done) continue;
+    t.prog = TASKS.find(x => x.id === id).best ? Math.max(t.prog, n) : t.prog + n;
+    if (t.prog >= t.goal) { t.prog = t.goal; t.done = true; addCoins(t.reward); onDaily(t); }
+    persist();
+  }
+}

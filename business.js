@@ -1,6 +1,7 @@
 // "Sky Courier": a delivery business. Customers order things, you pick them up at the
 // store (fly through the pickup ring) and lower them to the customer on a rope.
 import * as THREE from 'three';
+import { track } from './shop.js';
 
 export const STORES = {
   amazon:  { name: 'Amazon Warehouse', color: '#ff9900', text: '#232f3e' },
@@ -49,7 +50,7 @@ const THANKS = ['Thanks! &#128516;', 'Wow, that was fast!', 'Best courier ever!'
 const HUNGRY = ['Finally, I am starving!', 'Still hot, yum!', 'Dinner is saved!', 'Smells amazing!'];
 const STREETS = ['Oak Street', 'Maple Avenue', 'Elm Road', 'Pine Lane', 'Cedar Drive', 'River Road', 'Hill Street', 'Park Avenue', 'Sunset Blvd', 'Lake View', 'Main Street', 'Station Road'];
 const NAMES = ['Emma', 'Liam', 'Sofia', 'Noah', 'Mia', 'Lucas', 'Lea', 'Ben', 'Anna', 'Max', 'Julia', 'Tom', 'Sara', 'Leo'];
-const SHIFT = 300;   // seconds
+const SHIFT = 480;   // seconds (8 minute shift)
 
 function signTex(store) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
@@ -132,6 +133,7 @@ export function createBusiness({ group, city, plane, state, addCoins, addXP, lev
   }
   function deliver(o) {
     const stars = rate(o), tip = stars === 5 ? Math.round(o.it.pay * 0.5) : stars === 4 ? Math.round(o.it.pay * 0.2) : 0;
+    track('deliver'); if (o.vip) track('vip');
     combo = stars >= 4 ? combo + 1 : 0; bestCombo = Math.max(bestCombo, combo); delivered++;
     const mult = combo >= 5 ? 2 : combo >= 3 ? 1.5 : combo >= 2 ? 1.2 : 1;
     const pay = Math.round((o.it.pay + tip) * (o.vip ? 2 : 1) * mult);

@@ -5,7 +5,8 @@ import { createCity, cityFlat } from './city.js';
 import { buildLandmarks } from './landmarks.js';
 import { createEngine, createRadar, createQuality } from './extras.js';
 import { WORLDS } from './worlds.js';
-import { save, addCoins, addXP, playerLevel, xpInfo, missionDone, markFound, isFound, setLevelUpHandler, level, onWallet, renderShop, SKINS, TRAILS } from './shop.js';
+import { track } from './shop.js';
+import { save, addCoins, addXP, playerLevel, xpInfo, missionDone, markFound, isFound, setLevelUpHandler, startDay, dailyTasks, setDailyHandler, level, onWallet, renderShop, SKINS, TRAILS } from './shop.js';
 
 // ---------- tuning ----------
 const DEADZONE = 4;         // deg
@@ -277,8 +278,9 @@ function renderMenu() {
       style="--sky:#${w.sky.toString(16).padStart(6, '0')}">${w.name}${owned ? '' : `<small>&#128274; ${w.lvl ? 'Lv ' + w.lvl + ' &middot; ' : ''}${w.price} &#9679; in Shop</small>`}</button>`;
   }).join('');
   const sf = landmarks.sites.filter(s => isFound(worldId + ':site:' + s.name)).length, kf = landmarks.secrets.filter(s => isFound(worldId + ':secret:' + s.name)).length;
+  const daily = `<div class="daily"><b>DAILY CHALLENGES</b> &nbsp; <span>&#128293; ${save.streak || 1} day streak</span>` + dailyTasks().map(t => `<div class="task ${t.done ? 'done' : ''}"><span>${t.done ? '&#10004; ' : ''}${t.text}</span><span class="tbar"><span style="width:${t.prog / t.goal * 100}%"></span></span><span>${t.done ? 'Done' : t.prog + '/' + t.goal} &middot; ${t.reward} &#9679;</span></div>`).join('') + '</div>';
   const explore = `<div class="explore">${WORLDS[worldId].name}: &#128205; ${sf}/${landmarks.sites.length} places discovered &nbsp; &#11088; ${kf}/${landmarks.secrets.length} secret stars found</div>`;
-  playEl.innerHTML = `<div class="worlds">${worlds}</div>${explore}<div id="modes">` + Object.entries(MODES).map(([k, v]) =>
+  playEl.innerHTML = `<div class="worlds">${worlds}</div>${explore}${daily}<div id="modes">` + Object.entries(MODES).map(([k, v]) =>
     `<button class="mode" data-mode="${k}"><b>${v.title}</b><span>${v.desc}</span><i>${v.city ? '&#127961; Metro City ' : ''}${bestText[k]}</i></button>`).join('') + '</div>';
 }
 function openMenu() { renderMenu(); menuEl.style.display = 'flex'; state.paused = true; }
@@ -294,7 +296,10 @@ menuEl.addEventListener('click', e => {
   else if (t.dataset.mission !== undefined) { const ms = MISSIONS[+t.dataset.mission]; playMode(ms.mode, { ...(ms.opts || {}), mission: +t.dataset.mission }, ms.world); }
   else if (t.id === 'testbtn') playMode('test');
 });
+setDailyHandler(t => flashBig(`&#127942; DAILY CHALLENGE DONE!<br><small>+${t.reward} coins</small>`));
+const today = startDay();
 openMenu();
+if (today) setTimeout(() => flashBig(`&#128293; Day ${today.streak} streak!<br><small>Daily bonus +${today.bonus} coins &middot; come back tomorrow for more</small>`), 600);
 
 // ---------- input ----------
 const keys = new Set();
@@ -582,13 +587,13 @@ function checkDiscoveries() {
   const p = plane.position;
   for (const s of landmarks.sites) {
     if ((p.x - s.x) ** 2 + (p.y - s.y) ** 2 + (p.z - s.z) ** 2 < s.r * s.r && markFound(worldId + ':site:' + s.name)) {
-      addCoins(10); flashBig(`Discovered: ${s.name}<br><small>+10 coins</small>`);
+      addCoins(10); track('explore'); flashBig(`Discovered: ${s.name}<br><small>+10 coins</small>`);
     }
   }
   for (const s of landmarks.secrets) {
     if (s.mesh.visible && p.distanceTo(s.mesh.position) < 11) {
       s.mesh.visible = false; markFound(worldId + ':secret:' + s.name);
-      addCoins(50); addXP(25); flashBig(`&#11088; SECRET FOUND! &#11088;<br><small>${s.name} +50 coins</small>`);
+      addCoins(50); addXP(25); track('explore'); flashBig(`&#11088; SECRET FOUND! &#11088;<br><small>${s.name} +50 coins</small>`);
     }
   }
 }
