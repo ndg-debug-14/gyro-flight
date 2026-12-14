@@ -1,0 +1,71 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc4ee; font-family: Consolas, monospace; }
+#c { width: 100%; height: 100%; display: block; }
+#hud { position: fixed; inset: 0; pointer-events: none; color: #fff; text-shadow: 0 0 4px #000; }
+#modehud { position: absolute; top: 12px; width: 100%; text-align: center; font-size: 22px; }
+#stats { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); font-size: 20px; }
+#status { position: absolute; top: 12px; left: 14px; font-size: 14px; }
+#msg { position: absolute; top: 35%; width: 100%; text-align: center; font-size: 40px; }
+#msg small { font-size: 20px; }
+#marker { display: none; position: absolute; transform: translate(-50%, -50%); padding: 3px 7px; border: 2px solid #3f5; border-radius: 12px; color: #3f5; font-size: 14px; background: rgba(0,0,0,.35); }
+#panel { position: fixed; top: 10px; right: 10px; z-index: 10; color: #fff; text-shadow: 0 0 4px #000; font-size: 12px; text-align: right; }
+#panel button { font: inherit; font-size: 14px; padding: 6px 12px; cursor: pointer; margin-bottom: 6px; }
+.sens { display: block; font-size: 14px; margin-bottom: 6px; }
+.sens input { vertical-align: middle; width: 140px; }
+#menu { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(10, 30, 60, .55); color: #fff; }
+#menu h1 { font-size: 56px; margin: 0 0 24px; letter-spacing: 6px; text-shadow: 0 0 10px #000; }
+#modes { display: grid; grid-template-columns: repeat(2, 300px); gap: 14px; }
+.mode { font: inherit; text-align: left; padding: 16px; min-height: 110px; border: 2px solid #fff; border-radius: 10px; background: rgba(0,0,0,.45); color: #fff; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.mode:hover { background: rgba(40,120,60,.7); }
+.mode b { font-size: 22px; }
+.mode span { font-size: 13px; opacity: .85; }
+.mode i { font-size: 13px; color: #fd3; font-style: normal; }
+#menu .help { margin-top: 20px; font-size: 14px; }
+#msg .bar { width: 320px; height: 14px; margin: 14px auto 8px; border: 2px solid #fff; border-radius: 8px; overflow: hidden; }
+#msg .bar div { height: 100%; background: #3f5; }
+#hudcoins { position: absolute; top: 36px; left: 14px; font-size: 20px; color: #fd3; }
+#menu { justify-content: flex-start; padding-top: 40px; overflow-y: auto; box-sizing: border-box; }
+#menu h1 { margin-bottom: 14px; }
+.mtabs { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; }
+.mtab, .tab { font: inherit; font-size: 18px; padding: 8px 22px; border: 2px solid #fff; border-radius: 8px; background: rgba(0,0,0,.4); color: #fff; cursor: pointer; }
+.mtab.on, .tab.on { background: #2a8f45; }
+.coinbox { font-size: 22px; color: #fd3; margin-left: 14px; text-shadow: 0 0 4px #000; }
+.worlds { display: flex; gap: 8px; justify-content: center; margin-bottom: 14px; flex-wrap: wrap; max-width: 900px; }
+.world { font: inherit; font-size: 14px; padding: 8px 12px; min-width: 120px; border: 2px solid rgba(255,255,255,.5); border-radius: 8px; color: #fff; cursor: pointer; background: linear-gradient(180deg, var(--sky), #223); text-shadow: 0 0 3px #000; display: flex; flex-direction: column; align-items: center; }
+.world.on { border-color: #3f5; box-shadow: 0 0 0 2px #3f5; }
+.world:disabled { opacity: .55; cursor: default; }
+.world small { font-size: 11px; color: #fd3; }
+#play #modes { margin: 0 auto; }
+#shop { width: 960px; }
+.tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 14px; }
+.tab { font-size: 15px; padding: 6px 14px; }
+.cards { display: grid; grid-template-columns: repeat(4, 225px); gap: 12px; justify-content: center; }
+.card { background: rgba(0,0,0,.5); border: 2px solid rgba(255,255,255,.6); border-radius: 10px; padding: 12px; min-height: 110px; display: flex; flex-direction: column; gap: 6px; }
+.card.equipped { border-color: #3f5; }
+.card b { font-size: 17px; }
+.card span { font-size: 12px; opacity: .85; }
+.card i { font-style: normal; color: #3f5; letter-spacing: 2px; }
+.card em { display: block; height: 26px; border-radius: 6px; border: 1px solid #fff; }
+.card button { font: inherit; margin-top: auto; padding: 7px; border-radius: 6px; border: none; background: #fd3; color: #000; font-weight: bold; cursor: pointer; }
+.card button:disabled { background: #666; color: #ccc; cursor: default; }
+#testbtn { position: fixed; left: 16px; bottom: 16px; font: inherit; font-size: 18px; padding: 12px 20px; border: 2px solid #fff; border-radius: 10px; background: #2a7fff; color: #fff; cursor: pointer; }
+#testbtn:hover { background: #4a9bff; }
+#toast { display: none; position: absolute; top: 22%; width: 100%; text-align: center; font-size: 30px; color: #fd3; }
+#toast small { font-size: 18px; color: #fff; }
+#lvlbox { font-size: 18px; margin-left: 10px; display: flex; align-items: center; gap: 8px; text-shadow: 0 0 4px #000; }
+.xpbar { display: inline-block; width: 110px; height: 10px; border: 2px solid #fff; border-radius: 6px; overflow: hidden; }
+.xpbar span { display: block; height: 100%; background: #3f5; }
+#modes { grid-template-columns: repeat(4, 230px); gap: 12px; }
+.mode { min-height: 100px; padding: 12px; }
+.mode b { font-size: 18px; }
+#levels { width: 1000px; }
+#levels .cards { grid-template-columns: repeat(5, 185px); }
+#levels .card { min-height: 130px; }
+.explore { text-align: center; font-size: 14px; margin: -4px 0 12px; color: #fd3; text-shadow: 0 0 4px #000; }
+#orders { display: none; position: absolute; left: 12px; top: 70px; width: 300px; background: rgba(0,0,0,.45); border-radius: 10px; padding: 10px; font-size: 14px; }
+#orders .order { margin-top: 8px; padding: 6px; border-left: 4px solid #fd3; background: rgba(255,255,255,.06); }
+#orders .order.late { border-color: #f44; }
+#orders small { font-size: 12px; opacity: .9; }
+#orders i { color: #f99; font-style: normal; font-size: 11px; }
+#levels .cards { grid-template-columns: repeat(6, 160px); }
+#orders .order.vip { border-color: #ffd700; background: rgba(255,215,0,.12); }
+#radar { position: fixed; right: 14px; bottom: 14px; width: 180px; height: 180px; pointer-events: none; display: none; }

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gyro Flight</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="radar" width="180" height="180"></canvas>
+<div id="hud">
+  <div id="modehud"></div>
+  <div id="stats">SPD 0 &nbsp; ALT 0 &nbsp; THR 0%</div>
+  <div id="status">Keyboard mode</div>
+  <div id="hudcoins">&#9679; <span class="wallet">0</span></div>
+  <div id="msg"></div>
+  <div id="marker"></div>
+  <div id="toast"></div>
+  <div id="orders"></div>
+</div>
+<div id="menu">
+  <h1>GYRO FLIGHT</h1>
+  <div class="mtabs"><button class="mtab" data-m="play">PLAY</button><button class="mtab" data-m="levels">LEVELS</button><button class="mtab" data-m="shop">SHOP</button><span id="lvlbox"></span><span class="coinbox">&#9679; <span class="wallet">0</span></span></div>
+  <div id="play"></div>
+  <div id="levels"></div>
+  <div id="shop"></div>
+  <button id="testbtn">&#9992; Test Flight</button>
+  <p class="help">Esc = back to this menu &middot; R = restart &middot; W/S = throttle</p>
+</div>
+<div id="panel">
+  <button id="connect">Connect board</button> <button id="calibrate">Calibrate</button>
+  <label class="sens">Sensitivity <input type="range" id="sens" min="0.1" max="1.5" step="0.05"> <span id="sensval"></span></label>
+  <div class="help">
+    Board: tilt to fly &middot; <b>Z</b> set level<br>
+    Keys: arrows pitch/roll &middot; A/D yaw<br>V camera &middot; N sound
+  </div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
